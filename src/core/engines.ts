@@ -12,6 +12,7 @@ import {
   estimateTokens,
   makeFactKey,
   normalizeKeyPart,
+  reconcileFactIntervals,
   utf8ByteLength,
 } from "./timeline";
 
@@ -600,10 +601,12 @@ export class BitemporalGraphEngine implements MemoryEngine {
   readonly displayName = "Bitemporal Hybrid Graph";
   readonly shortName = "Bitemporal Graph";
   private edges: WorldFact[] = [];
+  private retractions = new Map<string, number[]>();
   private byEventId = new Map<string, TimelineEvent>();
 
   reset(): void {
     this.edges = [];
+    this.retractions.clear();
     this.byEventId.clear();
   }
 
@@ -623,17 +626,14 @@ export class BitemporalGraphEngine implements MemoryEngine {
 
     const factKey = makeFactKey(subject, predicate);
 
-    // Close open interval on supersession, retraction, alias correction, or explicit overwrite.
-    for (const edge of this.edges) {
-      if (
-        makeFactKey(edge.subject, edge.predicate) === factKey &&
-        edge.validTo === null
-      ) {
-        edge.validTo = Math.max(edge.validFrom, event.day);
-      }
+    if (event.kind === "RETRACT") {
+      const list = this.retractions.get(factKey) ?? [];
+      list.push(event.day);
+      this.retractions.set(factKey, list);
+      reconcileFactIntervals(this.edges, factKey, list);
+      return;
     }
 
-    if (event.kind === "RETRACT") return;
     if (event.value === undefined || event.value.length === 0) return;
 
     this.edges.push({
@@ -646,6 +646,7 @@ export class BitemporalGraphEngine implements MemoryEngine {
       sourceEventId: event.id,
       exactCode: event.exactCode,
     });
+    reconcileFactIntervals(this.edges, factKey, this.retractions.get(factKey) ?? []);
   }
 
   query({ probe, asOfDay }: EngineQueryInput): EngineQueryResult {

@@ -182,9 +182,13 @@ export function replayScenarioIntoEngine(
   asOfDay: number,
 ): void {
   engine.reset();
-  const ordered = sortEvents(scenario.events).filter(
-    (ev) => ev.recordedDay <= asOfDay,
-  );
+  const ordered = sortEvents(scenario.events)
+    .filter((ev) => ev.recordedDay <= asOfDay)
+    .sort((a, b) => {
+      if (a.recordedDay !== b.recordedDay) return a.recordedDay - b.recordedDay;
+      if (a.day !== b.day) return a.day - b.day;
+      return a.id.localeCompare(b.id);
+    });
   for (const event of ordered) {
     engine.ingest(event);
   }

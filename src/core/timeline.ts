@@ -54,15 +54,54 @@ export function sortEvents(events: TimelineEvent[]): TimelineEvent[] {
 }
 
 /**
- * Replays events up to `asOfDay` and produces the complete bitemporal fact ledger.
- * Handles ADD, SUPERSEDE, RETRACT, and ALIAS_CORRECTION deterministically.
+ * Recomputes non-overlapping half-open `[validFrom, validTo)` intervals for a single fact key,
+ * supporting both forward mutations and retroactive corrections (`recordedDay > day`).
+ */
+export function reconcileFactIntervals(
+  ledger: WorldFact[],
+  factKey: string,
+  retractionDays: number[],
+): void {
+  const keyFacts = ledger
+    .filter((fact) => makeFactKey(fact.subject, fact.predicate) === factKey)
+    .sort((a, b) => {
+      if (a.validFrom !== b.validFrom) return a.validFrom - b.validFrom;
+      if (a.recordedDay !== b.recordedDay) return a.recordedDay - b.recordedDay;
+      return a.sourceEventId.localeCompare(b.sourceEventId);
+    });
+
+  for (let i = 0; i < keyFacts.length; i += 1) {
+    const current = keyFacts[i]!;
+    const nextFact = keyFacts[i + 1];
+    let closingDay: number | null = nextFact ? nextFact.validFrom : null;
+
+    for (const rDay of retractionDays) {
+      // Only retractions recorded on or after this fact closes it, and not earlier than validFrom.
+      if (rDay >= current.validFrom && (closingDay === null || rDay < closingDay)) {
+        closingDay = rDay;
+      }
+    }
+    current.validTo = closingDay;
+  }
+}
+
+/**
+ * Replays events recorded on or before `asOfDay` in ingestion (`recordedDay`) order
+ * and produces a reconciled bitemporal fact ledger (handling retroactive corrections cleanly).
  */
 export function buildWorldLedger(
   events: TimelineEvent[],
   asOfDay: number,
 ): WorldFact[] {
-  const ordered = sortEvents(events).filter((ev) => ev.recordedDay <= asOfDay);
+  const ordered = [...events]
+    .filter((ev) => ev.recordedDay <= asOfDay)
+    .sort((a, b) => {
+      if (a.recordedDay !== b.recordedDay) return a.recordedDay - b.recordedDay;
+      if (a.day !== b.day) return a.day - b.day;
+      return a.id.localeCompare(b.id);
+    });
   const byEventId = new Map<string, TimelineEvent>();
+  const retractions = new Map<string, number[]>();
   const ledger: WorldFact[] = [];
 
   for (const ev of ordered) {
@@ -82,58 +121,23 @@ export function buildWorldLedger(
 
     const factKey = makeFactKey(subject, predicate);
 
-    if (ev.kind === "ADD") {
-      // Close any prior open interval defensively if timeline re-adds same key.
-      for (const fact of ledger) {
-        if (
-          makeFactKey(fact.subject, fact.predicate) === factKey &&
-          fact.validTo === null
-        ) {
-          fact.validTo = Math.max(fact.validFrom, ev.day);
-        }
-      }
-      if (ev.value !== undefined && ev.value.length > 0) {
-        ledger.push({
-          subject,
-          predicate,
-          value: ev.value,
-          validFrom: ev.day,
-          validTo: null,
-          recordedDay: ev.recordedDay,
-          sourceEventId: ev.id,
-          exactCode: ev.exactCode,
-        });
-      }
-    } else if (ev.kind === "SUPERSEDE" || ev.kind === "ALIAS_CORRECTION") {
-      for (const fact of ledger) {
-        if (
-          makeFactKey(fact.subject, fact.predicate) === factKey &&
-          fact.validTo === null
-        ) {
-          fact.validTo = Math.max(fact.validFrom, ev.day);
-        }
-      }
-      if (ev.value !== undefined && ev.value.length > 0) {
-        ledger.push({
-          subject,
-          predicate,
-          value: ev.value,
-          validFrom: ev.day,
-          validTo: null,
-          recordedDay: ev.recordedDay,
-          sourceEventId: ev.id,
-          exactCode: ev.exactCode,
-        });
-      }
-    } else if (ev.kind === "RETRACT") {
-      for (const fact of ledger) {
-        if (
-          makeFactKey(fact.subject, fact.predicate) === factKey &&
-          fact.validTo === null
-        ) {
-          fact.validTo = Math.max(fact.validFrom, ev.day);
-        }
-      }
+    if (ev.kind === "RETRACT") {
+      const list = retractions.get(factKey) ?? [];
+      list.push(ev.day);
+      retractions.set(factKey, list);
+      reconcileFactIntervals(ledger, factKey, list);
+    } else if (ev.value !== undefined && ev.value.length > 0) {
+      ledger.push({
+        subject,
+        predicate,
+        value: ev.value,
+        validFrom: ev.day,
+        validTo: null,
+        recordedDay: ev.recordedDay,
+        sourceEventId: ev.id,
+        exactCode: ev.exactCode,
+      });
+      reconcileFactIntervals(ledger, factKey, retractions.get(factKey) ?? []);
     }
   }
 

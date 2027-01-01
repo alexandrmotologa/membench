@@ -10,7 +10,11 @@ export function escapeXml(value: string): string {
 }
 
 function escapeCsvCell(value: string | number): string {
-  const str = String(value);
+  let str = String(value);
+  // Neutralize spreadsheet formula injection on string cells.
+  if (typeof value === "string" && /^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
   if (/[",\n\r]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }

@@ -32,23 +32,25 @@ export function parseScenarioImport(rawText: string): ParseImportResult {
 
   const trimmed = rawText.trim();
 
-  // JSON object format
-  if (trimmed.startsWith("{") && !trimmed.includes("\n{\"type\":")) {
-    let parsed: unknown;
+  // Attempt single JSON object parse first so indented or CRLF JSONL files fall through cleanly.
+  if (trimmed.startsWith("{")) {
     try {
-      parsed = JSON.parse(trimmed);
+      const single = JSON.parse(trimmed) as unknown;
+      const result = ScenarioSchema.safeParse(single);
+      if (!result.success) {
+        const issue = result.error.issues[0];
+        return {
+          ok: false,
+          error: `Schema validation failed at "${issue?.path.join(".") || "root"}": ${issue?.message ?? "invalid value"}.`,
+        };
+      }
+      return { ok: true, scenario: result.data };
     } catch {
-      return { ok: false, error: "Invalid JSON syntax in scenario file." };
+      // Multi-line JSONL naturally fails full-document JSON.parse; continue to JSONL parser below.
+      if (!trimmed.includes("\n")) {
+        return { ok: false, error: "Invalid JSON syntax in scenario file." };
+      }
     }
-    const result = ScenarioSchema.safeParse(parsed);
-    if (!result.success) {
-      const issue = result.error.issues[0];
-      return {
-        ok: false,
-        error: `Schema validation failed at "${issue?.path.join(".") || "root"}": ${issue?.message ?? "invalid value"}.`,
-      };
-    }
-    return { ok: true, scenario: result.data };
   }
 
   // JSONL format (`meta`, `event`, `probe` records)

@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   exportScenarioJsonl,
   MAX_IMPORT_BYTES,
+  MAX_IMPORT_EVENTS,
+  MAX_IMPORT_PROBES,
   runAllEnginesAtDay,
   SCENARIOS,
   type MutationKind,
@@ -126,7 +128,18 @@ export function BuilderView() {
   const [evSubject, setEvSubject] = useState("Northstar");
   const [evPredicate, setEvPredicate] = useState("region");
   const [evValue, setEvValue] = useState("eu-west-3");
+  const [evAliasTarget, setEvAliasTarget] = useState("");
   const [evText, setEvText] = useState("Moved deployment region to eu-west-3.");
+  const idSeqRef = useRef(1);
+
+  const nextId = (prefix: string) => {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+    }
+    const seq = idSeqRef.current;
+    idSeqRef.current += 1;
+    return `${prefix}-${Date.now()}-${seq}`;
+  };
 
   // Add-probe form state
   const [prKind, setPrKind] = useState<ProbeKind>("current");
@@ -146,16 +159,34 @@ export function BuilderView() {
 
   const handleAddEvent = (e: React.FormEvent) => {
     e.preventDefault();
+    if (scenario.events.length >= MAX_IMPORT_EVENTS) {
+      setStatus({
+        kind: "error",
+        message: `Cannot exceed ${MAX_IMPORT_EVENTS} events per timeline.`,
+      });
+      return;
+    }
+    const needsValue = evKind !== "RETRACT" && evKind !== "CHATTER";
+    const trimmedVal = evValue.trim();
+    if (needsValue && !trimmedVal) {
+      setStatus({
+        kind: "error",
+        message: `Value is required for ${evKind} events.`,
+      });
+      return;
+    }
     const cleanDay = Math.max(1, Math.min(90, Math.round(evDay)));
     const newEvent: TimelineEvent = {
-      id: `cust-ev-${Date.now()}`,
+      id: nextId("cust-ev"),
       day: cleanDay,
       recordedDay: cleanDay,
       sessionId: `M-${String(scenario.events.length + 1).padStart(2, "0")}`,
       kind: evKind,
       subject: evSubject.trim() || "Entity",
       predicate: evPredicate.trim() || "attribute",
-      value: evKind === "RETRACT" || evKind === "CHATTER" ? undefined : evValue.trim(),
+      value: needsValue ? trimmedVal : undefined,
+      aliasOfEventId:
+        evKind === "ALIAS_CORRECTION" && evAliasTarget ? evAliasTarget : undefined,
       text: evText.trim() || `${evKind} ${evSubject}.${evPredicate}`,
     };
     setScenario((prev) => ({
@@ -178,6 +209,13 @@ export function BuilderView() {
 
   const handleAddProbe = (e: React.FormEvent) => {
     e.preventDefault();
+    if (scenario.probes.length >= MAX_IMPORT_PROBES) {
+      setStatus({
+        kind: "error",
+        message: `Cannot exceed ${MAX_IMPORT_PROBES} probes per timeline.`,
+      });
+      return;
+    }
     const target =
       prKind === "historical"
         ? Math.max(1, Math.min(90, Math.round(prTargetDay)))
@@ -187,7 +225,7 @@ export function BuilderView() {
       probes: [
         ...prev.probes,
         {
-          id: `cust-p-${Date.now()}`,
+          id: nextId("cust-p"),
           kind: prKind,
           label: prLabel.trim() || "Custom Probe",
           question: `What is ${prSubject}.${prPredicate}${target ? ` on Day ${target}` : ""}?`,
@@ -485,10 +523,30 @@ export function BuilderView() {
                 <span className="block mb-1">Value</span>
                 <input
                   type="text"
+                  required
                   value={evValue}
                   onChange={(e) => setEvValue(e.target.value)}
                   className="focus-ring w-full rounded-md bg-[#081014] border border-[#243843] px-2.5 py-2 text-xs text-[#F1F5F9]"
                 />
+              </label>
+            )}
+            {evKind === "ALIAS_CORRECTION" && (
+              <label className="block text-xs text-[#C4D5DE]">
+                <span className="block mb-1">Alias Target Event</span>
+                <select
+                  value={evAliasTarget}
+                  onChange={(e) => setEvAliasTarget(e.target.value)}
+                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#243843] px-2.5 py-2 text-xs text-[#F1F5F9]"
+                >
+                  <option value="">Select prior event (optional)</option>
+                  {scenario.events
+                    .filter((ev) => ev.kind !== "CHATTER" && ev.kind !== "RETRACT")
+                    .map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        D{ev.day} {ev.subject}.{ev.predicate} = {ev.value ?? ""}
+                      </option>
+                    ))}
+                </select>
               </label>
             )}
             <label className="block text-xs text-[#C4D5DE]">

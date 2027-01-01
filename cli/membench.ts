@@ -133,11 +133,11 @@ async function main(): Promise<void> {
   }
 
   const scenario = await loadScenario(flags);
-  const seedOverride = getStringFlag(flags, "seed");
-  const activeScenario =
-    seedOverride !== undefined
-      ? { ...scenario, seed: Number(seedOverride) || scenario.seed }
-      : scenario;
+  const seed = Math.round(getNumberFlag(flags, "seed", scenario.seed));
+  if (!Number.isInteger(seed) || seed < 0 || seed > 1_000_000) {
+    throw new Error(`Flag --seed must be an integer between 0 and 1000000 (got "${seed}").`);
+  }
+  const activeScenario = { ...scenario, seed };
 
   if (command === "generate") {
     const jsonl = exportScenarioJsonl(activeScenario);
@@ -154,6 +154,12 @@ async function main(): Promise<void> {
   const asOfDay = Math.max(1, Math.min(90, Math.round(getNumberFlag(flags, "as-of", 90))));
   const minBua = getNumberFlag(flags, "min-bua", 0.9);
   const maxSfgr = getNumberFlag(flags, "max-sfgr", 0.05);
+  if (minBua < 0 || minBua > 1) {
+    throw new Error(`Flag --min-bua must be between 0 and 1 (got "${minBua}").`);
+  }
+  if (maxSfgr < 0 || maxSfgr > 1) {
+    throw new Error(`Flag --max-sfgr must be between 0 and 1 (got "${maxSfgr}").`);
+  }
   const adapterUrl = getStringFlag(flags, "adapter-url");
   const allowLocalhost = Boolean(flags.get("allow-localhost"));
 
