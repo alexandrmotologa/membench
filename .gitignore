@@ -1,0 +1,42 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Next.js / Build
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Testing & QA artifacts
+coverage/
+playwright-report/
+test-results/
+tmp-qa/
+*.log
+
+# Environment & Secrets
+.env*
+!.env.example
+credentials/
+*.pem
+*.key
+
+# Databases / Local state
+*.db
+*.sqlite
+*.sqlite3
+
+# Python (optional tooling)
+.venv/
+__pycache__/
+*.pyc
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
