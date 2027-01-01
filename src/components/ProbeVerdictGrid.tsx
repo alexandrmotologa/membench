@@ -210,7 +210,9 @@ export function ProbeVerdictGrid({
 
                   <div className="pt-1.5 border-t border-[#1B2C35] flex items-center justify-between text-[11px] font-mono-num text-[#8FA8B5]">
                     <span>{evaluation.tokensUsed} tok</span>
-                    <span>{evaluation.latencyMs.toFixed(2)} ms</span>
+                    <span suppressHydrationWarning>
+                      {evaluation.latencyMs.toFixed(2)} ms
+                    </span>
                   </div>
                 </div>
               );

@@ -256,7 +256,10 @@ export function ScorecardView() {
                     <td className="py-3 px-3 text-right font-mono-num text-[#C4D5DE]">
                       {card.avgRetrievedTokens.toFixed(1)}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono-num text-[#8FA8B5]">
+                    <td
+                      suppressHydrationWarning
+                      className="py-3 px-3 text-right font-mono-num text-[#8FA8B5]"
+                    >
                       {card.avgLatencyMs.toFixed(2)} ms
                     </td>
                     <td className="py-3 px-4 text-right">
