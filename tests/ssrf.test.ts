@@ -14,6 +14,9 @@ describe("Anti-SSRF CLI adapter guard", () => {
     expect(isBlockedIpAddress("::1", true)).toBe(false);
     expect(isBlockedIpAddress("::ffff:127.0.0.1", false)).toBe(true);
     expect(isBlockedIpAddress("::ffff:169.254.169.254", true)).toBe(true);
+    expect(isBlockedIpAddress("::ffff:7f00:1", true)).toBe(true);
+    expect(isBlockedIpAddress("::127.0.0.1", true)).toBe(true);
+    expect(isBlockedIpAddress("64:ff9b::169.254.169.254", true)).toBe(true);
     expect(isBlockedIpAddress("fe80::1", true)).toBe(true);
     expect(isBlockedIpAddress("fc00::1", true)).toBe(true);
     expect(isBlockedIpAddress("93.184.216.34", false)).toBe(false);
@@ -52,5 +55,7 @@ describe("Anti-SSRF CLI adapter guard", () => {
       skipDnsLookup: true,
     });
     expect(validHttps.allowed).toBe(true);
+    expect(validHttps.resolvedIp).toBe("93.184.216.34");
+    expect(validHttps.resolvedFamily).toBe(4);
   });
 });

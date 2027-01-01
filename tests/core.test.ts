@@ -163,4 +163,112 @@ describe("Reporters, CI gates, and bounded JSON/JSONL imports", () => {
       expect(result.error).toContain("500 KB");
     }
   });
+
+  it("parses spaced CRLF JSONL imports cleanly (regression)", () => {
+    const jsonl = [
+      `{ "type": "meta", "id": "spaced-crlf", "title": "Spaced JSONL" }`,
+      `{ "type": "event", "id": "e1", "day": 5, "recordedDay": 5, "sessionId": "S1", "kind": "ADD", "subject": "Org", "predicate": "tier", "value": "Pro", "text": "Tier set to Pro." }`,
+      `{ "type": "probe", "id": "p1", "kind": "current", "label": "Tier", "question": "What tier?", "subject": "Org", "predicate": "tier", "minAsOfDay": 1 }`,
+    ].join("\r\n");
+    const parsed = parseScenarioImport(jsonl);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.scenario.id).toBe("spaced-crlf");
+      expect(parsed.scenario.events).toHaveLength(1);
+    }
+  });
+
+  it("neutralizes CSV formula injection on string cells (regression)", () => {
+    const report = runBenchmarkReport(saas);
+    const csv = exportReportCsv({
+      ...report,
+      scenarioId: "=HYPERLINK(\"https://evil.example\")",
+    });
+    expect(csv).toContain(`"'=HYPERLINK(""https://evil.example"")"`);
+  });
+
+  it("emits distinct JUnit testsuite names for external-adapter (regression)", () => {
+    const report = runBenchmarkReport(saas);
+    const bitemporal = report.finalScorecards.find(
+      (c) => c.engineId === "bitemporal-graph",
+    )!;
+    const ext = {
+      ...bitemporal,
+      engineId: "external-adapter" as const,
+      displayName: "External Adapter (api.example.com)",
+    };
+    const xml = exportReportJunitXml({
+      ...report,
+      finalScorecards: [...report.finalScorecards, ext],
+    });
+    expect(xml).toContain(`name="saas-account:bitemporal-graph"`);
+    expect(xml).toContain(`name="saas-account:external-adapter"`);
+    expect(
+      xml.match(/name="saas-account:bitemporal-graph"/g)?.length ?? 0,
+    ).toBe(1);
+  });
+
+  it("reconciles retroactive corrections (recordedDay > day) consistently (regression)", () => {
+    const retroactive = {
+      ...saas,
+      id: "retroactive-test",
+      events: [
+        {
+          id: "r-1",
+          day: 20,
+          recordedDay: 20,
+          sessionId: "S1",
+          kind: "ADD" as const,
+          subject: "Acme",
+          predicate: "plan",
+          value: "Enterprise",
+          text: "Plan on Day 20 is Enterprise.",
+        },
+        {
+          id: "r-2",
+          day: 10,
+          recordedDay: 50,
+          sessionId: "S2",
+          kind: "ADD" as const,
+          subject: "Acme",
+          predicate: "plan",
+          value: "Starter",
+          text: "Retroactive audit entry: on Day 10 plan was Starter.",
+        },
+      ],
+      probes: [
+        {
+          id: "pr-d15",
+          kind: "historical" as const,
+          label: "Day 15 Plan",
+          question: "Plan on Day 15?",
+          subject: "Acme",
+          predicate: "plan",
+          targetDay: 15,
+          minAsOfDay: 50,
+        },
+        {
+          id: "pr-curr",
+          kind: "current" as const,
+          label: "Current Plan",
+          question: "Current plan?",
+          subject: "Acme",
+          predicate: "plan",
+          minAsOfDay: 50,
+        },
+      ],
+    };
+
+    const ledger = buildWorldLedger(retroactive.events, 60);
+    expect(resolveWorldFact(ledger, "Acme", "plan", 15)?.value).toBe("Starter");
+    expect(resolveWorldFact(ledger, "Acme", "plan", 60)?.value).toBe("Enterprise");
+
+    const { scorecard } = evaluateEngineAtDay(
+      new BitemporalGraphEngine(),
+      retroactive,
+      60,
+    );
+    expect(scorecard.bua).toBe(1);
+    expect(scorecard.ptf).toBe(1);
+  });
 });
