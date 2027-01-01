@@ -15,6 +15,7 @@ export const EngineIdSchema = z.enum([
   "rolling-summary",
   "overwrite-kv",
   "bitemporal-graph",
+  "external-adapter",
 ]);
 
 export type EngineId = z.infer<typeof EngineIdSchema>;

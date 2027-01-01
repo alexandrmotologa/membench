@@ -10,6 +10,9 @@ export interface SsrfValidationResult {
   allowed: boolean;
   reason?: string;
   normalizedUrl?: URL;
+  /** Pre-validated resolved IP to pin at connect time (prevents DNS rebinding TOCTOU). */
+  resolvedIp?: string;
+  resolvedFamily?: 4 | 6;
 }
 
 function parseIpv4(ip: string): [number, number, number, number] | null {
@@ -26,12 +29,14 @@ export function isBlockedIpAddress(
 ): boolean {
   const normalized = ip.trim().toLowerCase();
 
-  // Unwrap IPv4-mapped IPv6 addresses (e.g. ::ffff:127.0.0.1)
+  // Unwrap IPv4-mapped IPv6 addresses (e.g. ::ffff:127.0.0.1).
+  // Block non-dotted-quad hex forms (e.g. ::ffff:7f00:1) defensively.
   if (normalized.startsWith("::ffff:")) {
     const mapped = normalized.slice(7);
     if (net.isIPv4(mapped)) {
       return isBlockedIpAddress(mapped, allowLocalhost);
     }
+    return true;
   }
 
   if (net.isIPv4(normalized)) {
@@ -55,6 +60,14 @@ export function isBlockedIpAddress(
       return !allowLocalhost;
     }
     if (normalized === "::") return true;
+    // Block deprecated IPv4-compatible IPv6 addresses (e.g. ::127.0.0.1, ::169.254.169.254)
+    if (normalized.startsWith("::") && normalized.includes(".")) {
+      return true;
+    }
+    // Block NAT64 well-known prefixes (64:ff9b::/96 and 64:ff9b:1::/48)
+    if (normalized.startsWith("64:ff9b:")) {
+      return true;
+    }
     // fc00::/7 unique local, fe80::/10 link-local, ff00::/8 multicast
     if (
       normalized.startsWith("fc") ||
@@ -77,7 +90,8 @@ export function isBlockedIpAddress(
  * Validates an external CLI adapter URL against SSRF rules:
  * - Enforces https:// unless allowLocalhost is set for loopback hosts
  * - Rejects embedded credentials in URLs
- * - Resolves DNS and blocks RFC1918, loopback, link-local, multicast, and cloud metadata IPs
+ * - Resolves DNS and blocks RFC1918, loopback, link-local, multicast, NAT64, transition, and metadata IPs
+ * - Returns the validated resolved IP so HTTP clients can pin it and prevent DNS rebinding TOCTOU
  */
 export async function validateAdapterUrl(
   rawUrl: string,
@@ -125,14 +139,20 @@ export async function validateAdapterUrl(
     };
   }
 
-  if (net.isIP(hostname)) {
+  const ipFamily = net.isIP(hostname);
+  if (ipFamily === 4 || ipFamily === 6) {
     if (isBlockedIpAddress(hostname, allowLocalhost)) {
       return {
         allowed: false,
         reason: `Blocked private, metadata, or disallowed IP address "${hostname}".`,
       };
     }
-    return { allowed: true, normalizedUrl: parsed };
+    return {
+      allowed: true,
+      normalizedUrl: parsed,
+      resolvedIp: hostname,
+      resolvedFamily: ipFamily,
+    };
   }
 
   if (isLoopbackHost) {
@@ -142,7 +162,12 @@ export async function validateAdapterUrl(
         reason: "Loopback host requires explicit --allow-localhost flag.",
       };
     }
-    return { allowed: true, normalizedUrl: parsed };
+    return {
+      allowed: true,
+      normalizedUrl: parsed,
+      resolvedIp: "127.0.0.1",
+      resolvedFamily: 4,
+    };
   }
 
   if (!options.skipDnsLookup) {
@@ -159,6 +184,13 @@ export async function validateAdapterUrl(
           };
         }
       }
+      const first = addresses[0]!;
+      return {
+        allowed: true,
+        normalizedUrl: parsed,
+        resolvedIp: first.address,
+        resolvedFamily: first.family === 6 ? 6 : 4,
+      };
     } catch (err) {
       return {
         allowed: false,

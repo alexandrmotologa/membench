@@ -31,6 +31,11 @@ const ENGINE_ACCENT: Record<
     badge: "text-[#5EEAD4] bg-[#14B8A6]/15 border-[#14B8A6]/40",
     icon: GitBranch,
   },
+  "external-adapter": {
+    ring: "border-[#38BDF8]/45",
+    badge: "text-[#7DD3FC] bg-[#38BDF8]/15 border-[#38BDF8]/40",
+    icon: GitBranch,
+  },
 };
 
 const ENTRY_STATUS_CLASS = {

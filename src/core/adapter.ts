@@ -1,3 +1,5 @@
+import http from "node:http";
+import https from "node:https";
 import { z } from "zod";
 import { validateAdapterUrl } from "./ssrf";
 import type {
@@ -29,70 +31,94 @@ const QueryRespSchema = z.object({
   tokensUsed: z.number().min(0).optional(),
 });
 
-async function readBoundedText(response: Response, maxBytes: number): Promise<string> {
-  const reader = response.body?.getReader();
-  if (!reader) {
-    const fallback = await response.text();
-    if (Buffer.byteLength(fallback, "utf8") > maxBytes) {
-      throw new Error(`Adapter response exceeded ${maxBytes} byte limit.`);
-    }
-    return fallback;
-  }
-
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (value) {
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel();
-        throw new Error(`Adapter response exceeded ${maxBytes} byte limit.`);
-      }
-      chunks.push(value);
-    }
-  }
-  return Buffer.concat(chunks).toString("utf8");
-}
-
+/**
+ * Sends a POST JSON request pinned directly to the pre-validated IP address
+ * (eliminating DNS rebinding TOCTOU between validation and connection).
+ */
 async function postAdapterJson(
   url: URL,
   body: Record<string, unknown>,
   allowLocalhost: boolean,
 ): Promise<unknown> {
-  // Re-check DNS before requests to narrow DNS rebinding windows.
   const check = await validateAdapterUrl(url.toString(), { allowLocalhost });
-  if (!check.allowed) {
-    throw new Error(`SSRF guard blocked adapter request: ${check.reason}`);
+  if (!check.allowed || !check.resolvedIp || !check.resolvedFamily) {
+    throw new Error(`SSRF guard blocked adapter request: ${check.reason ?? "unresolved IP"}`);
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ADAPTER_TIMEOUT_MS);
-  try {
-    const response = await fetch(url.toString(), {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "user-agent": "membench-cli/0.1",
+  const pinnedIp = check.resolvedIp;
+  const pinnedFamily = check.resolvedFamily;
+  const payload = JSON.stringify(body);
+  const hostname = url.hostname.replace(/^\[|\]$/g, "");
+  const isHttps = url.protocol === "https:";
+  const transport = isHttps ? https : http;
+
+  const rawText = await new Promise<string>((resolve, reject) => {
+    const req = transport.request(
+      {
+        protocol: url.protocol,
+        hostname,
+        port: url.port ? Number(url.port) : isHttps ? 443 : 80,
+        path: `${url.pathname}${url.search}`,
+        method: "POST",
+        timeout: ADAPTER_TIMEOUT_MS,
+        headers: {
+          "content-type": "application/json",
+          "content-length": Buffer.byteLength(payload, "utf8"),
+          "user-agent": "membench-cli/0.1",
+        },
+        ...(isHttps ? { servername: hostname } : {}),
+        lookup: (_host, opts, cb) => {
+          if (typeof opts === "object" && opts?.all) {
+            cb(null, [{ address: pinnedIp, family: pinnedFamily }]);
+          } else {
+            cb(null, pinnedIp, pinnedFamily);
+          }
+        },
       },
-      body: JSON.stringify(body),
-      redirect: "manual",
-      signal: controller.signal,
+      (res) => {
+        const status = res.statusCode ?? 0;
+        if (status >= 300 && status < 400) {
+          res.resume();
+          reject(
+            new Error(`Adapter returned redirect (${status}); redirects are disabled.`),
+          );
+          return;
+        }
+        if (status < 200 || status >= 300) {
+          res.resume();
+          reject(new Error(`Adapter returned HTTP ${status}.`));
+          return;
+        }
+
+        const chunks: Buffer[] = [];
+        let total = 0;
+        res.on("data", (chunk: Buffer) => {
+          total += chunk.byteLength;
+          if (total > ADAPTER_MAX_BYTES) {
+            req.destroy();
+            reject(
+              new Error(`Adapter response exceeded ${ADAPTER_MAX_BYTES} byte limit.`),
+            );
+            return;
+          }
+          chunks.push(chunk);
+        });
+        res.on("end", () => {
+          resolve(Buffer.concat(chunks).toString("utf8"));
+        });
+        res.on("error", reject);
+      },
+    );
+
+    req.on("timeout", () => {
+      req.destroy(new Error(`Adapter request timed out after ${ADAPTER_TIMEOUT_MS}ms.`));
     });
+    req.on("error", reject);
+    req.write(payload);
+    req.end();
+  });
 
-    if (response.status >= 300 && response.status < 400) {
-      throw new Error(`Adapter returned redirect (${response.status}); redirects are disabled.`);
-    }
-    if (!response.ok) {
-      throw new Error(`Adapter returned HTTP ${response.status}.`);
-    }
-
-    const raw = await readBoundedText(response, ADAPTER_MAX_BYTES);
-    return JSON.parse(raw);
-  } finally {
-    clearTimeout(timer);
-  }
+  return JSON.parse(rawText);
 }
 
 export async function benchmarkExternalAdapter(
@@ -232,7 +258,7 @@ export async function benchmarkExternalAdapter(
       expectedAnswer,
       expectedAbstain,
       supersededValues,
-      engineId: "bitemporal-graph",
+      engineId: "external-adapter",
       actualAnswer: response.answer,
       abstained: response.abstained,
       retrievedChunks: response.retrievedChunks,
@@ -246,7 +272,7 @@ export async function benchmarkExternalAdapter(
 
   const probeCount = Math.max(1, evaluations.length);
   return {
-    engineId: "bitemporal-graph",
+    engineId: "external-adapter",
     displayName: `External Adapter (${url.host})`,
     shortName: "External",
     asOfDay,
