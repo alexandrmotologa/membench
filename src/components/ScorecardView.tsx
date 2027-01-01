@@ -163,7 +163,7 @@ export function ScorecardView() {
               onChange={(e) =>
                 setMinBuaPct(Math.max(0, Math.min(100, Number(e.target.value) || 0)))
               }
-              className="focus-ring w-16 rounded-md bg-[#081014] border border-[#243843] px-2 py-1 text-xs font-mono-num text-[#F1F5F9]"
+              className="focus-ring w-16 rounded-md bg-[#081014] border border-[#527484] px-2 py-1 text-xs font-mono-num text-[#F1F5F9]"
             />
           </label>
           <label className="flex items-center gap-2 text-xs text-[#C4D5DE] whitespace-nowrap">
@@ -177,7 +177,7 @@ export function ScorecardView() {
               onChange={(e) =>
                 setMaxSfgrPct(Math.max(0, Math.min(100, Number(e.target.value) || 0)))
               }
-              className="focus-ring w-16 rounded-md bg-[#081014] border border-[#243843] px-2 py-1 text-xs font-mono-num text-[#F1F5F9]"
+              className="focus-ring w-16 rounded-md bg-[#081014] border border-[#527484] px-2 py-1 text-xs font-mono-num text-[#F1F5F9]"
             />
           </label>
         </div>

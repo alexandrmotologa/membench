@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart3, Clock, Layers, Menu, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const NAV_ITEMS = [
   { href: "/", label: "Timeline Theater", icon: Clock },
@@ -15,13 +15,21 @@ export function NavBar() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
+
   return (
     <header className="sticky top-0 z-40 border-b border-[#1B2C35] bg-[#081014]/92 backdrop-blur-md">
       <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <Link
           href="/"
           className="focus-ring flex items-center gap-2.5 min-w-0 whitespace-nowrap shrink-0 rounded-lg py-1"
-          aria-label="membench home"
         >
           <span
             className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#0F1A20] border border-[#243843] shadow-[inset_0_1px_0_rgba(241,245,249,0.08)] shrink-0"

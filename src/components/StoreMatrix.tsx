@@ -136,7 +136,12 @@ export function StoreMatrix({
               </div>
 
               {/* Scrollable internal entries */}
-              <div className="flex-1 min-h-[160px] max-h-[260px] overflow-y-auto space-y-1.5 pr-1">
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label={`${inspection.displayName} stored entries`}
+                className="focus-ring flex-1 min-h-[160px] max-h-[260px] overflow-y-auto space-y-1.5 pr-1 rounded-lg"
+              >
                 {inspection.entries.length === 0 ? (
                   <p className="text-xs text-[#8FA8B5] py-6 text-center m-0">
                     Store is empty at this day.

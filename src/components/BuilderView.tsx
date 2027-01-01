@@ -403,7 +403,12 @@ export function BuilderView() {
                 Load SaaS preset
               </button>
             </div>
-            <div className="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Timeline events list"
+              className="focus-ring space-y-2 max-h-[340px] overflow-y-auto pr-1 rounded-lg"
+            >
               {scenario.events.map((ev) => (
                 <div
                   key={ev.id}
@@ -414,7 +419,7 @@ export function BuilderView() {
                       <span className="font-mono-num text-[11px] text-[#5EEAD4]">
                         Day {ev.day}
                       </span>
-                      <span className="rounded bg-[#081014] border border-[#243843] px-1.5 py-0.5 font-mono-num text-[10px] text-[#C4D5DE]">
+                      <span className="rounded bg-[#081014] border border-[#527484] px-1.5 py-0.5 font-mono-num text-[10px] text-[#C4D5DE]">
                         {ev.kind}
                       </span>
                       <span className="font-mono-num text-[11px] text-[#8FA8B5]">
@@ -452,7 +457,7 @@ export function BuilderView() {
               value={importText}
               onChange={(e) => setImportText(e.target.value)}
               placeholder='{"type":"meta","id":"my-test","title":"My Timeline"}'
-              className="focus-ring w-full rounded-lg bg-[#081014] border border-[#243843] p-3 font-mono-num text-xs text-[#F1F5F9] placeholder:text-[#5F7887]"
+              className="focus-ring w-full rounded-lg bg-[#081014] border border-[#527484] p-3 font-mono-num text-xs text-[#F1F5F9] placeholder:text-[#5F7887]"
             />
             <button
               type="button"
@@ -480,7 +485,7 @@ export function BuilderView() {
                   max={90}
                   value={evDay}
                   onChange={(e) => setEvDay(Number(e.target.value))}
-                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#243843] px-2.5 py-2 text-xs font-mono-num text-[#F1F5F9]"
+                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#527484] px-2.5 py-2 text-xs font-mono-num text-[#F1F5F9]"
                 />
               </label>
               <label className="block text-xs text-[#C4D5DE]">
@@ -488,7 +493,7 @@ export function BuilderView() {
                 <select
                   value={evKind}
                   onChange={(e) => setEvKind(e.target.value as MutationKind)}
-                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#243843] px-2.5 py-2 text-xs text-[#F1F5F9]"
+                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#527484] px-2.5 py-2 text-xs text-[#F1F5F9]"
                 >
                   <option value="ADD">ADD</option>
                   <option value="SUPERSEDE">SUPERSEDE</option>
@@ -505,7 +510,7 @@ export function BuilderView() {
                   type="text"
                   value={evSubject}
                   onChange={(e) => setEvSubject(e.target.value)}
-                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#243843] px-2.5 py-2 text-xs text-[#F1F5F9]"
+                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#527484] px-2.5 py-2 text-xs text-[#F1F5F9]"
                 />
               </label>
               <label className="block text-xs text-[#C4D5DE]">
@@ -514,7 +519,7 @@ export function BuilderView() {
                   type="text"
                   value={evPredicate}
                   onChange={(e) => setEvPredicate(e.target.value)}
-                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#243843] px-2.5 py-2 text-xs font-mono-num text-[#F1F5F9]"
+                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#527484] px-2.5 py-2 text-xs font-mono-num text-[#F1F5F9]"
                 />
               </label>
             </div>
@@ -526,7 +531,7 @@ export function BuilderView() {
                   required
                   value={evValue}
                   onChange={(e) => setEvValue(e.target.value)}
-                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#243843] px-2.5 py-2 text-xs text-[#F1F5F9]"
+                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#527484] px-2.5 py-2 text-xs text-[#F1F5F9]"
                 />
               </label>
             )}
@@ -536,7 +541,7 @@ export function BuilderView() {
                 <select
                   value={evAliasTarget}
                   onChange={(e) => setEvAliasTarget(e.target.value)}
-                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#243843] px-2.5 py-2 text-xs text-[#F1F5F9]"
+                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#527484] px-2.5 py-2 text-xs text-[#F1F5F9]"
                 >
                   <option value="">Select prior event (optional)</option>
                   {scenario.events
@@ -555,7 +560,7 @@ export function BuilderView() {
                 type="text"
                 value={evText}
                 onChange={(e) => setEvText(e.target.value)}
-                className="focus-ring w-full rounded-md bg-[#081014] border border-[#243843] px-2.5 py-2 text-xs text-[#F1F5F9]"
+                className="focus-ring w-full rounded-md bg-[#081014] border border-[#527484] px-2.5 py-2 text-xs text-[#F1F5F9]"
               />
             </label>
             <button
@@ -577,7 +582,7 @@ export function BuilderView() {
                 <select
                   value={prKind}
                   onChange={(e) => setPrKind(e.target.value as ProbeKind)}
-                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#243843] px-2.5 py-2 text-xs text-[#F1F5F9]"
+                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#527484] px-2.5 py-2 text-xs text-[#F1F5F9]"
                 >
                   <option value="current">current</option>
                   <option value="historical">historical</option>
@@ -590,7 +595,7 @@ export function BuilderView() {
                   type="text"
                   value={prLabel}
                   onChange={(e) => setPrLabel(e.target.value)}
-                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#243843] px-2.5 py-2 text-xs text-[#F1F5F9]"
+                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#527484] px-2.5 py-2 text-xs text-[#F1F5F9]"
                 />
               </label>
             </div>
@@ -601,7 +606,7 @@ export function BuilderView() {
                   type="text"
                   value={prSubject}
                   onChange={(e) => setPrSubject(e.target.value)}
-                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#243843] px-2.5 py-2 text-xs text-[#F1F5F9]"
+                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#527484] px-2.5 py-2 text-xs text-[#F1F5F9]"
                 />
               </label>
               <label className="block text-xs text-[#C4D5DE]">
@@ -610,7 +615,7 @@ export function BuilderView() {
                   type="text"
                   value={prPredicate}
                   onChange={(e) => setPrPredicate(e.target.value)}
-                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#243843] px-2.5 py-2 text-xs font-mono-num text-[#F1F5F9]"
+                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#527484] px-2.5 py-2 text-xs font-mono-num text-[#F1F5F9]"
                 />
               </label>
             </div>
@@ -623,7 +628,7 @@ export function BuilderView() {
                   max={90}
                   value={prTargetDay}
                   onChange={(e) => setPrTargetDay(Number(e.target.value))}
-                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#243843] px-2.5 py-2 text-xs font-mono-num text-[#F1F5F9]"
+                  className="focus-ring w-full rounded-md bg-[#081014] border border-[#527484] px-2.5 py-2 text-xs font-mono-num text-[#F1F5F9]"
                 />
               </label>
             )}
