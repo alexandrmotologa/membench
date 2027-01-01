@@ -38,6 +38,8 @@ The CLI invokes three stateless JSON `POST` actions against `--adapter-url`:
 ### Anti-SSRF Guardrails
 
 - Only `https:` URLs are allowed by default. `http://127.0.0.1` or `http://localhost` requires explicit `--allow-localhost`.
-- DNS resolution rejects IPv4/IPv6 loopback (unless `--allow-localhost`), RFC1918 private blocks (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), link-local and cloud metadata (`169.254.0.0/16`, `fe80::/10`), multicast, and unique-local IPv6 (`fc00::/7`).
-- Redirects are disabled (`redirect: "manual"` and any `3xx` response is rejected).
+- DNS resolution rejects IPv4/IPv6 loopback (unless `--allow-localhost`), RFC1918 private blocks (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), link-local and cloud metadata (`169.254.0.0/16`, `fe80::/10`), multicast, unique-local IPv6 (`fc00::/7`), NAT64 (`64:ff9b::/96`), deprecated IPv4-compatible IPv6 (`::a.b.c.d`), and non-dotted-quad `::ffff:` forms.
+- The validated resolved IP is pinned via a custom `lookup` callback on `node:http`/`node:https` (preserving TLS `servername` SNI) to eliminate DNS rebinding TOCTOU windows.
+- External adapter runs report under the isolated `external-adapter` `engineId` so CI JUnit XML suites never collide with `bitemporal-graph`.
+- Redirects are disabled (`3xx` responses rejected).
 - Request timeout is fixed at 5000 ms and response body size is capped at 262144 bytes (256 KB).

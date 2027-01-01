@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="squircle-clip">
+      <rect x="24" y="24" width="976" height="976" rx="220" />
+    </clipPath>
+
+    <linearGradient id="teal-optic" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2dd4bf"/>
+      <stop offset="55%" stop-color="#14b8a6"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+
+    <linearGradient id="beak-gold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+
+    <filter id="subtle-shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#0f172a" flood-opacity="0.14" />
+    </filter>
+  </defs>
+
+  <!-- Luxury White Squircle Container -->
+  <rect x="24" y="24" width="976" height="976" rx="220" fill="#ffffff" stroke="#e2e8f0" stroke-width="6" />
+
+  <g clip-path="url(#squircle-clip)">
+    <g transform="translate(512, 512)" filter="url(#subtle-shadow)">
+
+      <!-- Massive Hexagonal Architectural Gateway -->
+      <polygon
+        points="0,-392 340,-196 340,196 0,392 -340,196 -340,-196"
+        fill="none"
+        stroke="#0f172a"
+        stroke-width="38"
+        stroke-linejoin="round"
+      />
+      <polygon
+        points="0,-352 305,-176 305,176 0,352 -305,176 -305,-176"
+        fill="none"
+        stroke="#14b8a6"
+        stroke-width="4"
+        opacity="0.45"
+        stroke-dasharray="16,12"
+      />
+
+      <!-- 100% Watertight Solid Base Silhouette (Archival Owl) -->
+      <path
+        d="M 0,-182
+           L 54,-186 L 186,-274 L 202,-246 L 174,-138
+           L 226,-78 L 246,24 L 222,126 L 154,218
+           L 68,266 L 0,282
+           L -68,266 L -154,218 L -222,126 L -246,24
+           L -226,-78 L -174,-138 L -202,-246 L -186,-274
+           L -54,-186 Z"
+        fill="#0b1218"
+      />
+
+      <!-- Crown & Forehead Facets -->
+      <polygon points="0,-182 52,-196 34,-118 0,-74" fill="#334155" />
+      <polygon points="0,-182 -52,-196 -34,-118 0,-74" fill="#1e293b" />
+      <polygon points="52,-196 116,-162 84,-104 34,-118" fill="#1e293b" />
+      <polygon points="-52,-196 -116,-162 -84,-104 -34,-118" fill="#0f172a" />
+
+      <!-- Symmetrical Ear Tufts (Slender Horned Owl Feather Plumes) -->
+      <polygon points="54,-186 186,-274 114,-152" fill="#475569" />
+      <polygon points="186,-274 202,-246 146,-142 114,-152" fill="#334155" />
+      <polygon points="202,-246 174,-138 146,-142" fill="#1e293b" />
+      <polygon points="-54,-186 -186,-274 -114,-152" fill="#334155" />
+      <polygon points="-186,-274 -202,-246 -146,-142 -114,-152" fill="#1e293b" />
+      <polygon points="-202,-246 -174,-138 -146,-142" fill="#0f172a" />
+
+      <!-- Outer Facial Disc Wings (Right & Left) -->
+      <polygon points="116,-162 178,-146 226,-78 158,-54 84,-104" fill="#1e293b" />
+      <polygon points="226,-78 246,24 182,12 158,-54" fill="#334155" />
+      <polygon points="158,-54 182,12 96,42 56,-12 84,-104" fill="#0f172a" />
+      <polygon points="182,12 222,126 144,104 96,42" fill="#1e293b" />
+
+      <polygon points="-116,-162 -178,-146 -226,-78 -158,-54 -84,-104" fill="#0f172a" />
+      <polygon points="-226,-78 -246,24 -182,12 -158,-54" fill="#1e293b" />
+      <polygon points="-158,-54 -182,12 -96,42 -56,-12 -84,-104" fill="#0b1218" />
+      <polygon points="-182,12 -222,126 -144,104 -96,42" fill="#0f172a" />
+
+      <!-- Inner Cheek Rim Highlights (Subtle Slate, Not White!) -->
+      <polygon points="34,-118 84,-104 160,-106 146,-68 56,-62 20,-78" fill="#475569" />
+      <polygon points="-34,-118 -84,-104 -160,-106 -146,-68 -56,-62 -20,-78" fill="#334155" />
+
+      <!-- Brow V-Ridge (Focused Archival Gaze) -->
+      <polygon points="0,-74 34,-118 20,-78 0,-26" fill="#64748b" />
+      <polygon points="0,-74 -34,-118 -20,-78 0,-26" fill="#475569" />
+
+      <!-- Sharp Almond-Hex Owl Eye Sockets & Focused Teal Optics -->
+      <!-- Right Eye -->
+      <polygon points="32,-56 96,-94 152,-68 158,-20 110,6 42,-10" fill="#070d12" />
+      <polygon points="46,-50 96,-80 140,-58 144,-24 106,-4 52,-16" fill="url(#teal-optic)" />
+      <!-- Vertical Predator Slit Pupil (Right) -->
+      <polygon points="96,-68 110,-39 96,-12 82,-39" fill="#070d12" />
+      <!-- Crisp Specular Catchlight (Right) -->
+      <polygon points="74,-52 86,-56 83,-44 71,-41" fill="#f1f5f9" opacity="0.95" />
+
+      <!-- Left Eye -->
+      <polygon points="-32,-56 -96,-94 -152,-68 -158,-20 -110,6 -42,-10" fill="#070d12" />
+      <polygon points="-46,-50 -96,-80 -140,-58 -144,-24 -106,-4 -52,-16" fill="url(#teal-optic)" />
+      <!-- Vertical Predator Slit Pupil (Left) -->
+      <polygon points="-96,-68 -82,-39 -96,-12 -110,-39" fill="#070d12" />
+      <!-- Crisp Specular Catchlight (Left) -->
+      <polygon points="-74,-52 -86,-56 -83,-44 -71,-41" fill="#f1f5f9" opacity="0.95" />
+
+      <!-- Cheek Sweeps Below Eyes -->
+      <polygon points="44,-18 114,-6 96,42 30,22" fill="#334155" />
+      <polygon points="-44,-18 -114,-6 -96,42 -30,22" fill="#1e293b" />
+      <polygon points="114,-6 158,-34 166,18 96,42" fill="#1e293b" />
+      <polygon points="-114,-6 -158,-34 -166,18 -96,42" fill="#0f172a" />
+
+      <!-- Proportional Faceted Owl Beak -->
+      <polygon points="0,-26 30,22 0,68" fill="url(#beak-gold)" />
+      <polygon points="0,-26 -30,22 0,68" fill="#d97706" />
+      <polygon points="0,-26 15,6 0,24 -15,6" fill="#fde68a" opacity="0.45" />
+
+      <!-- Layered Folded Wing & Chest Plumage Facets -->
+      <polygon points="30,22 96,42 64,126 0,108 0,68" fill="#1e293b" />
+      <polygon points="-30,22 -96,42 -64,126 0,108 0,68" fill="#0f172a" />
+
+      <polygon points="96,42 144,104 116,178 64,126" fill="#334155" />
+      <polygon points="-96,42 -144,104 -116,178 -64,126" fill="#1e293b" />
+
+      <polygon points="144,104 222,126 154,218 116,178" fill="#0f172a" />
+      <polygon points="-144,104 -222,126 -154,218 -116,178" fill="#0b1218" />
+
+      <polygon points="0,108 64,126 42,216 0,242" fill="#475569" />
+      <polygon points="0,108 -64,126 -42,216 0,242" fill="#334155" />
+
+      <polygon points="64,126 116,178 68,266 42,216" fill="#1e293b" />
+      <polygon points="-64,126 -116,178 -68,266 -42,216" fill="#0f172a" />
+
+      <polygon points="0,242 42,216 68,266 0,282" fill="#334155" />
+      <polygon points="0,242 -42,216 -68,266 0,282" fill="#1e293b" />
+
+      <!-- Subtle Bitemporal Horizon Core Diamond on Sternum -->
+      <polygon points="0,130 24,166 0,202 -24,166" fill="#070d12" />
+      <polygon points="0,138 16,166 0,194 -16,166" fill="url(#teal-optic)" />
+      <polygon points="0,138 8,166 0,166" fill="#99f6e4" opacity="0.65" />
+
+      <!-- Subtle Center Brow Line Accent -->
+      <line x1="0" y1="-182" x2="0" y2="-74" stroke="#14b8a6" stroke-width="2.5" opacity="0.45" />
+    </g>
+  </g>
+</svg>
